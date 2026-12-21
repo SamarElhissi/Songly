@@ -22,6 +22,17 @@ function song(): Song {
   };
 }
 
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+function versionPayload() {
+  return { name: "Songly", version: "0.0.1" };
+}
+
 function renderApp() {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -41,11 +52,15 @@ describe("App", () => {
   it("shows a loading state, then the song list", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => {
-        return new Response(JSON.stringify([song()]), {
-          status: 200,
-          headers: { "Content-Type": "application/json" },
-        });
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url === "/api/version") {
+          return jsonResponse(versionPayload());
+        }
+        if (url === "/api/songs") {
+          return jsonResponse([song()]);
+        }
+        throw new Error(`Unexpected fetch ${url}`);
       }),
     );
 
@@ -54,21 +69,41 @@ describe("App", () => {
     expect(await screen.findByText("rain")).toBeTruthy();
   });
 
+  it("shows the application version from the API", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url === "/api/version") {
+          return jsonResponse(versionPayload());
+        }
+        if (url === "/api/songs") {
+          return jsonResponse([]);
+        }
+        throw new Error(`Unexpected fetch ${url}`);
+      }),
+    );
+
+    renderApp();
+    expect(await screen.findByText("Version 0.0.1")).toBeTruthy();
+  });
+
   it("shows a list error and retries the request", async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ detail: "Service unavailable" }), {
-          status: 503,
-          headers: { "Content-Type": "application/json" },
-        }),
-      )
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify([]), {
-          status: 200,
-          headers: { "Content-Type": "application/json" },
-        }),
-      );
+    let songsCalls = 0;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url === "/api/version") {
+        return jsonResponse(versionPayload());
+      }
+      if (url === "/api/songs") {
+        songsCalls += 1;
+        if (songsCalls === 1) {
+          return jsonResponse({ detail: "Service unavailable" }, 503);
+        }
+        return jsonResponse([]);
+      }
+      throw new Error(`Unexpected fetch ${url}`);
+    });
     vi.stubGlobal("fetch", fetchMock);
 
     renderApp();
@@ -78,6 +113,6 @@ describe("App", () => {
     await waitFor(() => {
       expect(screen.getByText("No songs yet.")).toBeTruthy();
     });
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(songsCalls).toBe(2);
   });
 });

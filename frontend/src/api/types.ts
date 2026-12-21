@@ -38,6 +38,11 @@ export type SongCreate = {
   duration_seconds: number;
 };
 
+export type AppVersion = {
+  name: string;
+  version: string;
+};
+
 export const PIPELINE_STEPS: { status: SongStatus; label: string }[] = [
   { status: "queued", label: "Queued" },
   { status: "generating_music", label: "Generating music" },

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, createSong, deleteSong, listSongs, parseSong } from "./client";
+import { ApiError, createSong, deleteSong, getVersion, listSongs, parseSong, parseVersion } from "./client";
 import type { Song } from "./types";
 
 function songPayload(overrides: Partial<Song> = {}): Song {
@@ -26,6 +26,27 @@ function jsonResponse(body: unknown, status = 200): Response {
     headers: { "Content-Type": "application/json" },
   });
 }
+
+describe("parseVersion", () => {
+  it("accepts a name and version payload", () => {
+    expect(parseVersion({ name: "Songly", version: "0.0.1" })).toEqual({
+      name: "Songly",
+      version: "0.0.1",
+    });
+  });
+
+  it("rejects a missing version", () => {
+    expect(() => parseVersion({ name: "Songly" })).toThrow("Invalid version");
+  });
+
+  it("rejects an empty name", () => {
+    expect(() => parseVersion({ name: "", version: "0.0.1" })).toThrow("Invalid name");
+  });
+
+  it("rejects a non-object payload", () => {
+    expect(() => parseVersion("0.0.1")).toThrow("Invalid version");
+  });
+});
 
 describe("parseSong", () => {
   it("accepts a complete ACE-Step payload", () => {
@@ -106,5 +127,18 @@ describe("API client", () => {
   it("rejects a list payload that is not an array", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ songs: [] })));
     await expect(listSongs()).rejects.toThrow("Expected a list of songs");
+  });
+
+  it("loads the application version from /api/version", async () => {
+    const fetchMock = vi.fn(async () => jsonResponse({ name: "Songly", version: "0.0.1" }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(getVersion()).resolves.toEqual({ name: "Songly", version: "0.0.1" });
+    expect(fetchMock).toHaveBeenCalledWith("/api/version", undefined);
+  });
+
+  it("rejects a version payload with an empty version string", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ name: "Songly", version: "" })));
+    await expect(getVersion()).rejects.toThrow("Invalid version");
   });
 });
