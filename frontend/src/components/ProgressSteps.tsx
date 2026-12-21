@@ -27,6 +27,20 @@ export function ProgressSteps({ song }: { song: Song }) {
 }
 
 function AceProgress({ song }: { song: Song }) {
+  if (song.status === "queued") {
+    return (
+      <ol className="steps">
+        <li className="step current">
+          <span className="step-mark" aria-hidden="true" />
+          <span>Queued</span>
+        </li>
+      </ol>
+    );
+  }
+  return <AceGeneratingProgress song={song} />;
+}
+
+function AceGeneratingProgress({ song }: { song: Song }) {
   const elapsed = useElapsed(song.updated_at);
   const loading = song.step_timings.loading_models;
   return (

@@ -95,7 +95,7 @@ Equivalent Make targets (if `make` is on PATH): `make backend`, `make frontend`,
 
 ## Run it with real models (ACE-Step)
 
-Prerequisites: Python 3.11 or 3.12 (ACE-Step requires `>=3.11,<3.13`), Node/npm, `ffmpeg` on your PATH, and an NVIDIA GPU. ACE-Step documents CPU/MPS support, but Songly's worker currently passes `cuda` when `SONGCRAFT_DEVICE=auto`.
+Prerequisites: Python 3.11 or 3.12 (ACE-Step requires `>=3.11,<3.13`), Node/npm, `ffmpeg` on your PATH, and an NVIDIA GPU. When `SONGCRAFT_DEVICE=auto`, the ACE-Step worker picks cuda, then mps, then cpu. ACE-Step documents CPU/MPS support; real songs in this repo are tested on NVIDIA CUDA.
 
 ```powershell
 make setup

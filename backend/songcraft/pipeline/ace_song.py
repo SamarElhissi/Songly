@@ -169,7 +169,8 @@ def _song_request(
         "output_path": str(output_path),
         "project_root": str(root),
         "checkpoint_dir": str(root / "checkpoints"),
-        "device": "cuda" if settings.device == "auto" else settings.device,
+        # Pass auto through. The worker resolves it with ACE-Step's own torch.
+        "device": settings.device,
         "model": "acestep-v15-turbo",
         "lm_model": "acestep-5Hz-lm-0.6B",
     }

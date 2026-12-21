@@ -7,7 +7,7 @@ from songcraft.db import Database
 from songcraft.models import Song, SongStatus
 from songcraft.paths import final_path, instrumental_path
 from songcraft.pipeline.ace_song import AceStepGenerator, acestep_duration
-from songcraft.pipeline.acestep_worker import _CallTimer
+from songcraft.pipeline.acestep_worker import _CallTimer, _resolve_device
 from songcraft.pipeline.factory import build_pipeline
 from songcraft.pipeline.runner import run_song
 
@@ -107,6 +107,7 @@ def test_generate_song_keeps_worker_timings(settings_factory, monkeypatch, tmp_p
     assert request["job_id"] == "job-9"
     assert request["model"] == "acestep-v15-turbo"
     assert request["lm_model"] == "acestep-5Hz-lm-0.6B"
+    assert request["device"] == "cpu"
     timings = payload["timings"]
     assert isinstance(timings, dict)
     assert timings["process_start"] == 1.25
@@ -114,6 +115,75 @@ def test_generate_song_keeps_worker_timings(settings_factory, monkeypatch, tmp_p
     assert payload["timing_details"] == {"loading_dit": 9.0}
     assert not output.with_suffix(".request.json").exists()
     assert not output.with_suffix(".result.json").exists()
+
+
+class _Probe:
+    def __init__(self, cuda: bool, mps: bool) -> None:
+        self.cuda = type("Cuda", (), {"is_available": staticmethod(lambda: cuda)})()
+        self.backends = type("Backends", (), {})()
+        self.backends.mps = type("Mps", (), {"is_available": staticmethod(lambda: mps)})()
+
+
+def _cold_request(settings_factory, monkeypatch, tmp_path: Path, **overrides: object) -> dict[str, object]:
+    python = tmp_path / "python.exe"
+    python.write_bytes(b"")
+    values: dict[str, object] = {
+        "music_generator": "acestep",
+        "acestep_python": str(python),
+        "acestep_root": tmp_path / "ace",
+        "acestep_keep_warm": False,
+    }
+    values.update(overrides)
+    settings = settings_factory(**values)
+    output = tmp_path / "final.mp3"
+    seen: dict[str, object] = {}
+
+    def fake_run(cmd: list[str], check: bool = False) -> subprocess.CompletedProcess[bytes]:
+        request = json.loads(Path(cmd[2]).read_text(encoding="utf-8"))
+        seen["request"] = request
+        Path(cmd[3]).write_text(json.dumps({"ok": True, "lyrics": "line", "bpm": 100}), encoding="utf-8")
+        output.write_bytes(b"ID3")
+        return subprocess.CompletedProcess(cmd, 0)
+
+    monkeypatch.setattr("songcraft.pipeline.ace_song.subprocess.run", fake_run)
+    AceStepGenerator(settings).generate_song("a gentle song", 30, output, job_id="job-device")
+    request = seen["request"]
+    assert isinstance(request, dict)
+    return request
+
+
+def test_auto_device_is_sent_to_the_worker_unresolved(settings_factory, monkeypatch, tmp_path: Path) -> None:
+    def boom():
+        raise AssertionError("API process should not import torch to choose the ACE device")
+
+    monkeypatch.setattr("songcraft.device._torch", boom)
+    monkeypatch.setattr("songcraft.pipeline.acestep_worker._torch", boom)
+    request = _cold_request(settings_factory, monkeypatch, tmp_path, device="auto")
+    assert request["device"] == "auto"
+
+
+def test_explicit_ace_device_is_passed_through(settings_factory, monkeypatch, tmp_path: Path) -> None:
+    request = _cold_request(settings_factory, monkeypatch, tmp_path, device="mps")
+    assert request["device"] == "mps"
+
+
+def test_worker_auto_device_order(monkeypatch) -> None:
+    monkeypatch.setattr("songcraft.pipeline.acestep_worker._torch", lambda: _Probe(cuda=True, mps=True))
+    assert _resolve_device("auto") == "cuda"
+    monkeypatch.setattr("songcraft.pipeline.acestep_worker._torch", lambda: _Probe(cuda=False, mps=True))
+    assert _resolve_device("auto") == "mps"
+    monkeypatch.setattr("songcraft.pipeline.acestep_worker._torch", lambda: _Probe(cuda=False, mps=False))
+    assert _resolve_device("auto") == "cpu"
+
+
+def test_worker_explicit_device_does_not_import_torch(monkeypatch) -> None:
+    def boom():
+        raise AssertionError("torch should stay unloaded")
+
+    monkeypatch.setattr("songcraft.pipeline.acestep_worker._torch", boom)
+    assert _resolve_device("cpu") == "cpu"
+    assert _resolve_device("cuda") == "cuda"
+    assert _resolve_device("mps") == "mps"
 
 
 def test_call_timer_keeps_the_wrapped_signature() -> None:

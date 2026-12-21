@@ -11,6 +11,10 @@ export const SONG_STATUSES = [
 
 export type SongStatus = (typeof SONG_STATUSES)[number];
 
+export const SONG_ENGINES = ["acestep", "staged"] as const;
+
+export type SongEngine = (typeof SONG_ENGINES)[number];
+
 export type Song = {
   id: string;
   prompt: string;
@@ -20,7 +24,7 @@ export type Song = {
   lyrics: string | null;
   tempo_bpm: number | null;
   step_timings: Record<string, number>;
-  engine: "acestep" | "staged";
+  engine: SongEngine;
   tracks: {
     instrumental: boolean;
     final: boolean;
@@ -32,6 +36,11 @@ export type Song = {
 export type SongCreate = {
   prompt: string;
   duration_seconds: number;
+};
+
+export type AppVersion = {
+  name: string;
+  version: string;
 };
 
 export const PIPELINE_STEPS: { status: SongStatus; label: string }[] = [
@@ -49,4 +58,8 @@ export function isFinished(status: SongStatus): boolean {
 
 export function isSongStatus(value: string): value is SongStatus {
   return (SONG_STATUSES as readonly string[]).includes(value);
+}
+
+export function isSongEngine(value: string): value is SongEngine {
+  return (SONG_ENGINES as readonly string[]).includes(value);
 }

@@ -9,6 +9,13 @@ from songcraft.main import create_app
 from songcraft.models import Song, SongStatus
 
 
+def test_version_returns_app_name_and_version(client: TestClient) -> None:
+    response = client.get("/api/version")
+
+    assert response.status_code == 200
+    assert response.json() == {"name": "Songly", "version": "0.0.1"}
+
+
 def test_create_returns_queued_then_get_shows_completed(client: TestClient) -> None:
     created = client.post(
         "/api/songs",

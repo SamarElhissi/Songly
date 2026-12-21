@@ -178,12 +178,16 @@ def _load_models(
         raise RuntimeError(message)
     _add_stage(job_id, details, "checking_checkpoints", checkpoint_started)
 
+    # Resolve auto here: this process has ACE-Step's torch, the API venv may not.
+    device = _resolve_device(str(request.get("device") or "auto"))
+    print(f"device_resolved job_id={job_id} device={device}", file=sys.stderr, flush=True)
+
     dit = AceStepHandler()
     dit_started = time.perf_counter()
     status, ok = dit.initialize_service(
         project_root=project_root,
         config_path=request["model"],
-        device=request["device"],
+        device=device,
         use_flash_attention=False,
         compile_model=True,
         offload_to_cpu=True,
@@ -202,7 +206,7 @@ def _load_models(
         checkpoint_dir=checkpoint_dir,
         lm_model_path=request["lm_model"],
         backend="pt",
-        device=request["device"],
+        device=device,
         offload_to_cpu=True,
     )
     if not ok:
@@ -359,6 +363,25 @@ def _record_generation(
 def _reply(payload: dict) -> None:
     _protocol.write(json.dumps(payload) + "\n")
     _protocol.flush()
+
+
+def _resolve_device(preference: str) -> str:
+    """Pick cuda, then mps, then cpu when preference is auto."""
+    if preference != "auto":
+        return preference
+    torch = _torch()
+    if torch.cuda.is_available():
+        return "cuda"
+    mps = getattr(torch.backends, "mps", None)
+    if mps is not None and mps.is_available():
+        return "mps"
+    return "cpu"
+
+
+def _torch():
+    import torch
+
+    return torch
 
 
 def _release_cuda() -> None:
