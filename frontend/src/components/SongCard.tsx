@@ -2,16 +2,17 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { audioUrl, deleteSong } from "../api/client";
 import { isFinished, type Song } from "../api/types";
 import { useSongPolling } from "../hooks/useSongPolling";
+import { syncSongsCache } from "../hooks/useSongs";
 import { ProgressSteps } from "./ProgressSteps";
 
 export function SongCard({ song }: { song: Song }) {
-  useSongPolling(song.id, !isFinished(song.status));
+  const poll = useSongPolling(song.id, !isFinished(song.status));
   const queryClient = useQueryClient();
   const remove = useMutation({
     mutationFn: () => deleteSong(song.id),
-    onSuccess: () => {
-      queryClient.setQueryData<Song[]>(["songs"], (current) =>
-        current?.filter((item) => item.id !== song.id),
+    onSuccess: async () => {
+      await syncSongsCache(queryClient, (current) =>
+        (current ?? []).filter((item) => item.id !== song.id),
       );
       queryClient.removeQueries({ queryKey: ["song", song.id] });
     },
@@ -36,6 +37,11 @@ export function SongCard({ song }: { song: Song }) {
         {song.tempo_bpm !== null && song.status === "completed" ? ` · ${Math.round(song.tempo_bpm)} BPM` : ""}
       </p>
       {!isFinished(song.status) && <ProgressSteps song={song} />}
+      {poll.isError && !isFinished(song.status) && (
+        <p className="error" role="alert">
+          {poll.error.message}
+        </p>
+      )}
       {song.status === "failed" && (
         <p className="error" role="alert">
           {song.error_message ?? "Song generation failed"}
@@ -56,7 +62,11 @@ export function SongCard({ song }: { song: Song }) {
           </label>
         )}
       </div>
-      {remove.isError && <p className="error">{remove.error.message}</p>}
+      {remove.isError && (
+        <p className="error" role="alert">
+          {remove.error.message}
+        </p>
+      )}
     </article>
   );
 }

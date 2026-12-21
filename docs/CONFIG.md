@@ -8,7 +8,7 @@ Copy `.env.example` to `.env` at the repository root. Settings use the `SONGCRAF
 | --- | --- | --- |
 | `SONGCRAFT_DATABASE_URL` | `sqlite:///./data/songcraft.db` | SQLite file |
 | `SONGCRAFT_DATA_DIR` | `./data` | Parent of the DB and `songs/` audio |
-| `SONGCRAFT_DEVICE` | `auto` | `auto`, `cuda`, `mps`, or `cpu`. For ACE-Step, `auto` is sent to the worker as `cuda`. |
+| `SONGCRAFT_DEVICE` | `auto` | `auto`, `cuda`, `mps`, or `cpu`. For ACE-Step, `auto` is resolved in the worker: cuda, then mps, then cpu. |
 | `SONGCRAFT_MIN_DURATION_SECONDS` | `5` | Lower clamp for `POST /api/songs` |
 | `SONGCRAFT_MAX_DURATION_SECONDS` | `30` | Upper clamp for `POST /api/songs` |
 | `SONGCRAFT_CORS_ORIGINS` | `http://localhost:5173` | Comma-separated browser origins |

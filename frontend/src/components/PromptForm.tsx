@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { createSong } from "../api/client";
-import type { Song } from "../api/types";
+import { syncSongsCache } from "../hooks/useSongs";
 
 const MIN_PROMPT = 3;
 const MAX_PROMPT = 500;
@@ -12,9 +12,15 @@ export function PromptForm() {
   const [duration, setDuration] = useState(30);
   const create = useMutation({
     mutationFn: createSong,
-    onSuccess: (song) => {
-      queryClient.setQueryData<Song[]>(["songs"], (current) => [song, ...(current ?? [])]);
-      setPrompt("");
+    onSuccess: async (song) => {
+      try {
+        await syncSongsCache(queryClient, (current) => [
+          song,
+          ...(current ?? []).filter((item) => item.id !== song.id),
+        ]);
+      } finally {
+        setPrompt("");
+      }
     },
   });
   const trimmed = prompt.trim();
@@ -37,9 +43,10 @@ export function PromptForm() {
         maxLength={MAX_PROMPT}
         rows={4}
         placeholder="A warm acoustic song about rain"
+        aria-describedby="prompt-hint"
         onChange={(event) => setPrompt(event.target.value)}
       />
-      <p className="hint">
+      <p className="hint" id="prompt-hint">
         {trimmed.length}/{MAX_PROMPT}
         {trimmed.length > 0 && trimmed.length < MIN_PROMPT ? " · at least 3 characters" : ""}
       </p>
@@ -58,7 +65,11 @@ export function PromptForm() {
       <button type="submit" disabled={!promptReady || create.isPending}>
         {create.isPending ? "Submitting…" : "Generate"}
       </button>
-      {create.isError && <p className="error">{create.error.message}</p>}
+      {create.isError && (
+        <p className="error" role="alert">
+          {create.error.message}
+        </p>
+      )}
     </form>
   );
 }

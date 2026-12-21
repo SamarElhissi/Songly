@@ -33,6 +33,12 @@ describe("ProgressSteps", () => {
     expect(screen.queryByText("Loading model (first song only)")).toBeNull();
   });
 
+  it("shows Queued for an ACE-Step song that is still waiting", () => {
+    render(<ProgressSteps song={song({ status: "queued" })} />);
+    expect(screen.getByText("Queued")).toBeTruthy();
+    expect(screen.queryByText("Generating")).toBeNull();
+  });
+
   it("shows the load line when this song loaded the model", () => {
     render(<ProgressSteps song={song({ step_timings: { loading_models: 12.4 } })} />);
     expect(screen.getByText("Loading model (first song only)")).toBeTruthy();

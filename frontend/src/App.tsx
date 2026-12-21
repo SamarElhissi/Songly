@@ -15,9 +15,14 @@ export function App() {
       <PromptForm />
       {songs.isPending && <p className="empty">Loading songs…</p>}
       {songs.isError && (
-        <p className="error" role="alert">
-          {songs.error.message}
-        </p>
+        <div className="list-error">
+          <p className="error" role="alert">
+            {songs.error.message}
+          </p>
+          <button type="button" onClick={() => void songs.refetch()}>
+            Retry
+          </button>
+        </div>
       )}
       {songs.data && <SongList songs={songs.data} />}
     </main>

@@ -15,7 +15,7 @@ class Settings(BaseSettings):
 
     database_url: str = "sqlite:///./data/songcraft.db"
     data_dir: Path = Path("./data")
-    # auto, cuda, mps, or cpu. Passed through to the older lyrics path when used.
+    # auto, cuda, mps, or cpu. ACE-Step resolves auto in the worker; lyrics resolve it when loaded.
     device: str = "auto"
     min_duration_seconds: float = 5
     max_duration_seconds: float = 30

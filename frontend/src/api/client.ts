@@ -1,4 +1,4 @@
-import { isSongStatus, type Song, type SongCreate } from "./types";
+import { isSongEngine, isSongStatus, type Song, type SongCreate } from "./types";
 
 export class ApiError extends Error {
   readonly status: number;
@@ -95,7 +95,7 @@ export function parseSong(value: unknown): Song {
     lyrics: nullableString(value.lyrics, "lyrics"),
     tempo_bpm: nullableNumber(value.tempo_bpm),
     step_timings: parseTimings(value.step_timings),
-    engine: value.engine === "acestep" ? "acestep" : "staged",
+    engine: parseEngine(value.engine),
     tracks: parseTracks(value.tracks),
     created_at: requiredString(value.created_at, "created_at"),
     updated_at: requiredString(value.updated_at, "updated_at"),
@@ -108,12 +108,19 @@ function parseTimings(value: unknown): Record<string, number> {
   }
   const timings: Record<string, number> = {};
   for (const [key, item] of Object.entries(value)) {
-    if (typeof item !== "number") {
+    if (typeof item !== "number" || !Number.isFinite(item)) {
       throw new Error("Invalid step timing");
     }
     timings[key] = item;
   }
   return timings;
+}
+
+function parseEngine(value: unknown): Song["engine"] {
+  if (typeof value !== "string" || !isSongEngine(value)) {
+    throw new Error("Invalid engine");
+  }
+  return value;
 }
 
 function parseTracks(value: unknown): Song["tracks"] {
@@ -135,7 +142,7 @@ function requiredString(value: unknown, label: string): string {
 }
 
 function requiredNumber(value: unknown, label: string): number {
-  if (typeof value !== "number") {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
     throw new Error(`Invalid ${label}`);
   }
   return value;
@@ -152,7 +159,7 @@ function nullableNumber(value: unknown): number | null {
   if (value === null) {
     return null;
   }
-  if (typeof value !== "number") {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
     throw new Error("Invalid tempo");
   }
   return value;

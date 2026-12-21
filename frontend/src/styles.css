@@ -215,6 +215,14 @@ audio {
   color: #8f2d2d;
 }
 
+.list-error {
+  margin-top: 1.25rem;
+}
+
+.list-error .error {
+  margin-top: 0;
+}
+
 .song-failed {
   border-color: #e3c2c2;
 }
