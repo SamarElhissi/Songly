@@ -16,6 +16,28 @@ def test_version_returns_app_name_and_version(client: TestClient) -> None:
     assert response.json() == {"name": "Songly", "version": "0.0.1"}
 
 
+def test_stats_empty_library_returns_zero_counts(client: TestClient) -> None:
+    response = client.get("/api/stats")
+
+    assert response.status_code == 200
+    assert response.json() == {"song_count": 0, "completed_count": 0}
+
+
+def test_stats_counts_songs_after_create(client: TestClient) -> None:
+    created = client.post(
+        "/api/songs", json={"prompt": "count this song", "duration_seconds": 8}
+    )
+    assert created.status_code == 202
+    fetched = client.get(f"/api/songs/{created.json()['id']}")
+    assert fetched.status_code == 200
+    assert fetched.json()["status"] == "completed"
+
+    response = client.get("/api/stats")
+
+    assert response.status_code == 200
+    assert response.json() == {"song_count": 1, "completed_count": 1}
+
+
 def test_create_returns_queued_then_get_shows_completed(client: TestClient) -> None:
     created = client.post(
         "/api/songs",

@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from songcraft.api.songs import router
+from songcraft.api.stats import router as stats_router
 from songcraft.api.version import router as version_router
 from songcraft.config import Settings, get_settings
 from songcraft.db import Database
@@ -68,6 +69,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.include_router(router, prefix="/api")
     app.include_router(version_router, prefix="/api")
+    app.include_router(stats_router, prefix="/api")
     return app
 
 
