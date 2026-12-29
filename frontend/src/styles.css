@@ -43,7 +43,8 @@ p {
   margin-bottom: 1.25rem;
 }
 
-.page-header .app-version {
+.page-header .app-version,
+.page-header .library-stats {
   margin: 0 0 0.35rem;
   color: #6b645c;
   font-size: 0.9rem;

@@ -1,5 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, createSong, deleteSong, getVersion, listSongs, parseSong, parseVersion } from "./client";
+import {
+  ApiError,
+  createSong,
+  deleteSong,
+  getStats,
+  getVersion,
+  listSongs,
+  parseSong,
+  parseStats,
+  parseVersion,
+} from "./client";
 import type { Song } from "./types";
 
 function songPayload(overrides: Partial<Song> = {}): Song {
@@ -45,6 +55,58 @@ describe("parseVersion", () => {
 
   it("rejects a non-object payload", () => {
     expect(() => parseVersion("0.0.1")).toThrow("Invalid version");
+  });
+});
+
+describe("parseStats", () => {
+  it("accepts song and completed counts", () => {
+    expect(parseStats({ song_count: 2, completed_count: 1 })).toEqual({
+      song_count: 2,
+      completed_count: 1,
+    });
+  });
+
+  it("accepts an empty library", () => {
+    expect(parseStats({ song_count: 0, completed_count: 0 })).toEqual({
+      song_count: 0,
+      completed_count: 0,
+    });
+  });
+
+  it("rejects a non-object payload", () => {
+    expect(() => parseStats("2")).toThrow("Invalid stats");
+  });
+
+  it("rejects a missing song_count", () => {
+    expect(() => parseStats({ completed_count: 1 })).toThrow("Invalid song_count");
+  });
+
+  it("rejects a missing completed_count", () => {
+    expect(() => parseStats({ song_count: 2 })).toThrow("Invalid completed_count");
+  });
+
+  it("rejects a non-integer song_count", () => {
+    expect(() => parseStats({ song_count: 1.5, completed_count: 1 })).toThrow(
+      "Invalid song_count",
+    );
+  });
+
+  it("rejects a non-integer completed_count", () => {
+    expect(() => parseStats({ song_count: 2, completed_count: "1" })).toThrow(
+      "Invalid completed_count",
+    );
+  });
+
+  it("rejects a negative song_count", () => {
+    expect(() => parseStats({ song_count: -1, completed_count: 0 })).toThrow(
+      "Invalid song_count",
+    );
+  });
+
+  it("rejects a negative completed_count", () => {
+    expect(() => parseStats({ song_count: 2, completed_count: -1 })).toThrow(
+      "Invalid completed_count",
+    );
   });
 });
 
@@ -140,5 +202,18 @@ describe("API client", () => {
   it("rejects a version payload with an empty version string", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ name: "Songly", version: "" })));
     await expect(getVersion()).rejects.toThrow("Invalid version");
+  });
+
+  it("loads library stats from /api/stats", async () => {
+    const fetchMock = vi.fn(async () => jsonResponse({ song_count: 2, completed_count: 1 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(getStats()).resolves.toEqual({ song_count: 2, completed_count: 1 });
+    expect(fetchMock).toHaveBeenCalledWith("/api/stats", undefined);
+  });
+
+  it("rejects a stats payload with a negative count", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ song_count: -1, completed_count: 0 })));
+    await expect(getStats()).rejects.toThrow("Invalid song_count");
   });
 });

@@ -1,4 +1,11 @@
-import { isSongEngine, isSongStatus, type AppVersion, type Song, type SongCreate } from "./types";
+import {
+  isSongEngine,
+  isSongStatus,
+  type AppStats,
+  type AppVersion,
+  type Song,
+  type SongCreate,
+} from "./types";
 
 export class ApiError extends Error {
   readonly status: number;
@@ -12,6 +19,10 @@ export class ApiError extends Error {
 
 export async function getVersion(): Promise<AppVersion> {
   return parseVersion(await request("/api/version"));
+}
+
+export async function getStats(): Promise<AppStats> {
+  return parseStats(await request("/api/stats"));
 }
 
 export async function listSongs(): Promise<Song[]> {
@@ -95,6 +106,23 @@ export function parseVersion(value: unknown): AppVersion {
     throw new Error("Invalid version");
   }
   return { name, version };
+}
+
+export function parseStats(value: unknown): AppStats {
+  if (!isRecord(value)) {
+    throw new Error("Invalid stats");
+  }
+  return {
+    song_count: requiredCount(value.song_count, "song_count"),
+    completed_count: requiredCount(value.completed_count, "completed_count"),
+  };
+}
+
+function requiredCount(value: unknown, label: string): number {
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 0) {
+    throw new Error(`Invalid ${label}`);
+  }
+  return value;
 }
 
 export function parseSong(value: unknown): Song {
