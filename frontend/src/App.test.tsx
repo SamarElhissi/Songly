@@ -33,6 +33,10 @@ function versionPayload() {
   return { name: "Songly", version: "0.0.1" };
 }
 
+function statsPayload(song_count = 0, completed_count = 0) {
+  return { song_count, completed_count };
+}
+
 function renderApp() {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -57,6 +61,9 @@ describe("App", () => {
         if (url === "/api/version") {
           return jsonResponse(versionPayload());
         }
+        if (url === "/api/stats") {
+          return jsonResponse(statsPayload(1, 1));
+        }
         if (url === "/api/songs") {
           return jsonResponse([song()]);
         }
@@ -77,6 +84,9 @@ describe("App", () => {
         if (url === "/api/version") {
           return jsonResponse(versionPayload());
         }
+        if (url === "/api/stats") {
+          return jsonResponse(statsPayload());
+        }
         if (url === "/api/songs") {
           return jsonResponse([]);
         }
@@ -88,12 +98,37 @@ describe("App", () => {
     expect(await screen.findByText("Version 0.0.1")).toBeTruthy();
   });
 
+  it("shows library counts from the API", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url === "/api/version") {
+          return jsonResponse(versionPayload());
+        }
+        if (url === "/api/stats") {
+          return jsonResponse(statsPayload(2, 1));
+        }
+        if (url === "/api/songs") {
+          return jsonResponse([]);
+        }
+        throw new Error(`Unexpected fetch ${url}`);
+      }),
+    );
+
+    renderApp();
+    expect(await screen.findByText("2 songs · 1 completed")).toBeTruthy();
+  });
+
   it("shows a list error and retries the request", async () => {
     let songsCalls = 0;
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url === "/api/version") {
         return jsonResponse(versionPayload());
+      }
+      if (url === "/api/stats") {
+        return jsonResponse(statsPayload());
       }
       if (url === "/api/songs") {
         songsCalls += 1;
