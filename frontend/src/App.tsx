@@ -17,9 +17,7 @@ export function App() {
           <p className="app-version">Version {version.data.version}</p>
         )}
         {stats.data && (
-          <p className="library-stats">
-            {stats.data.song_count} songs · {stats.data.completed_count} completed
-          </p>
+          <p className="library-stats">{formatLibraryStats(stats.data.song_count, stats.data.completed_count)}</p>
         )}
         <p className="tagline">AI music generator by Samar Elhissi</p>
         <p>Submit a prompt. Generation keeps running if you close this page.</p>
@@ -39,4 +37,9 @@ export function App() {
       {songs.data && <SongList songs={songs.data} />}
     </main>
   );
+}
+
+function formatLibraryStats(songCount: number, completedCount: number): string {
+  const noun = songCount === 1 ? "song" : "songs";
+  return `${songCount} ${noun} · ${completedCount} completed`;
 }

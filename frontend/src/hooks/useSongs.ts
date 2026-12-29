@@ -1,6 +1,7 @@
 import { useQuery, type QueryClient } from "@tanstack/react-query";
 import { listSongs } from "../api/client";
 import type { Song } from "../api/types";
+import { invalidateStats } from "./useStats";
 
 export const SONGS_QUERY_KEY = ["songs"] as const;
 
@@ -19,4 +20,5 @@ export async function syncSongsCache(
   await queryClient.cancelQueries({ queryKey: SONGS_QUERY_KEY });
   queryClient.setQueryData<Song[]>(SONGS_QUERY_KEY, (current) => updater(current));
   await queryClient.invalidateQueries({ queryKey: SONGS_QUERY_KEY });
+  await invalidateStats(queryClient);
 }
