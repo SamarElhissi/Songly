@@ -1,0 +1,6 @@
+{
+  "setup-worktree-windows": "setup-worktree-windows.ps1",
+  "setup-worktree": [
+    "echo Using generic fallback. Songly worktree setup is implemented for Windows in .cursor/setup-worktree-windows.ps1."
+  ]
+}

@@ -1,0 +1,14 @@
+---
+description: Songly backend implementation constraints
+globs: backend/**/*.py, backend/tests/**/*.py
+alwaysApply: false
+---
+
+# Songly backend
+
+- Change live backend code under `backend/songcraft/` and `backend/tests/`.
+- Keep ACE-Step in `.venv-acestep`. Do not import `acestep` from the API process.
+- Preserve create-then-poll, short user-facing errors, and fake-generator tests.
+- Close the request DB session before enqueue.
+- If song JSON or statuses change, update `schemas.py`, `frontend/src/api/types.ts`, and `parseSong` together.
+- Run `.venv\Scripts\python -m pytest` from the repository root after backend changes.
