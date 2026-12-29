@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "hooks": {
+    "subagentStart": [
+      {
+        "command": "powershell -NoProfile -ExecutionPolicy Bypass -File .cursor/hooks/guard-subagent-start.ps1",
+        "timeout": 15,
+        "failClosed": true
+      }
+    ],
+    "beforeShellExecution": [
+      {
+        "command": "powershell -NoProfile -ExecutionPolicy Bypass -File .cursor/hooks/guard-git.ps1",
+        "timeout": 15,
+        "matcher": "git|gh",
+        "failClosed": true
+      }
+    ],
+    "subagentStop": [
+      {
+        "command": "powershell -NoProfile -ExecutionPolicy Bypass -File .cursor/hooks/run-songly-tests.ps1",
+        "timeout": 600,
+        "loop_limit": 3
+      }
+    ],
+    "stop": [
+      {
+        "command": "powershell -NoProfile -ExecutionPolicy Bypass -File .cursor/hooks/run-songly-tests.ps1",
+        "timeout": 600,
+        "loop_limit": 3,
+        "matcher": "Stop"
+      }
+    ]
+  }
+}

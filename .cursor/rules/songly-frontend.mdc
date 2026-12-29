@@ -1,0 +1,13 @@
+---
+description: Songly frontend implementation constraints
+globs: frontend/src/**/*.ts, frontend/src/**/*.tsx, frontend/src/**/*.css
+alwaysApply: false
+---
+
+# Songly frontend
+
+- Use named exports only. Keep imports relative.
+- Validate API responses in `parseSong` before use.
+- Keep `frontend/src/api/types.ts` aligned with the API song JSON and statuses.
+- Colocate Vitest tests as `*.test.tsx`.
+- After frontend changes, run `npm test` in `frontend/`. Run `npm run build` when types or bundling change.

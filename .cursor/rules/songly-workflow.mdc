@@ -1,0 +1,17 @@
+---
+description: Songly multi-agent branch policy and approval gate
+alwaysApply: true
+---
+
+# Songly workflow
+
+- `main` is protected and stable. Do not modify `main`.
+- `ai-agents` is the development and integration branch.
+- Implementation agents work on separate branches and Git worktrees.
+- Pull requests target `ai-agents`.
+- No agent may merge a pull request.
+- Do not discard, reset, overwrite, or clean existing work.
+- Follow `AGENTS.md` for application architecture, tests, and coding constraints.
+- After code changes, run backend pytest and frontend Vitest on the fake-generator path.
+- New worktrees use `.cursor/setup-worktree-windows.ps1` and must not copy secrets, `.env`, databases, or model weights.
+- The coordinator plans and delegates. Implementers change code. After tests pass, the coordinator launches readonly `architecture-qa`.
